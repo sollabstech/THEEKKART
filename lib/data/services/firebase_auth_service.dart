@@ -17,10 +17,11 @@ class PhoneVerificationHandle {
 /// never exercised until Firebase is configured — but it is real code, not a
 /// stub, so wiring Firebase is just flipping the flag.
 class FirebaseAuthService {
-  FirebaseAuthService({FirebaseAuth? auth})
-      : _auth = auth ?? FirebaseAuth.instance;
+  FirebaseAuthService({FirebaseAuth? auth}) : _injected = auth;
 
-  final FirebaseAuth _auth;
+  // Lazy so `FirebaseAuth.instance` is never touched on the mock backend.
+  final FirebaseAuth? _injected;
+  FirebaseAuth get _auth => _injected ?? FirebaseAuth.instance;
 
   User? get currentUser => _auth.currentUser;
   Stream<User?> authStateChanges() => _auth.authStateChanges();

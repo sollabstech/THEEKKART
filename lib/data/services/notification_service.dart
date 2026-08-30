@@ -16,10 +16,11 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 /// Wraps Firebase Cloud Messaging. No-ops in mock mode so the app runs without
 /// a Firebase project; wire it up by flipping [AppConstants.useMockBackend].
 class NotificationService {
-  NotificationService({FirebaseMessaging? messaging})
-      : _messaging = messaging ?? FirebaseMessaging.instance;
+  NotificationService({FirebaseMessaging? messaging}) : _injected = messaging;
 
-  final FirebaseMessaging _messaging;
+  // Lazy so `FirebaseMessaging.instance` is never touched on the mock backend.
+  final FirebaseMessaging? _injected;
+  FirebaseMessaging get _messaging => _injected ?? FirebaseMessaging.instance;
 
   final _tapController = StreamController<RemoteMessage>.broadcast();
 

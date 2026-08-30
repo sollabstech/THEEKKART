@@ -1,4 +1,4 @@
-package com.theekkart.theekkart
+package com.theekkart.customer
 
 import io.flutter.embedding.android.FlutterActivity
 

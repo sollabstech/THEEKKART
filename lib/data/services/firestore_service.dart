@@ -7,10 +7,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 /// is written against the real API so switching over is a one-line change per
 /// repository.
 class FirestoreService {
-  FirestoreService({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+  FirestoreService({FirebaseFirestore? firestore}) : _injected = firestore;
 
-  final FirebaseFirestore _db;
+  // Resolved lazily so `FirebaseFirestore.instance` is never touched while
+  // running on the mock backend (it throws without a configured Firebase app).
+  final FirebaseFirestore? _injected;
+  FirebaseFirestore get _db => _injected ?? FirebaseFirestore.instance;
 
   FirebaseFirestore get raw => _db;
 

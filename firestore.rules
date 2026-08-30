@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// THEEKKART — customer-app Firestore security rules.
+//
+// Principle: a signed-in customer can only ever read or write their OWN
+// profile, addresses, orders, notifications and item-requests. The public
+// catalogue (categories / products / banners / offers / app_config) is
+// read-only for everyone and is written exclusively by the Admin Panel via
+// the Firebase Admin SDK (which bypasses these rules).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ---- Customer profile ------------------------------------------------
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid);
+      allow update: if isOwner(uid)
+                    && request.resource.data.uid == uid;
+      allow delete: if false;
+
+      // ---- Saved addresses --------------------------------------------
+      match /addresses/{addressId} {
+        allow read, create, update, delete: if isOwner(uid);
+      }
+
+      // ---- In-app notifications (written by Cloud Functions / Admin) --
+      match /notifications/{notifId} {
+        allow read: if isOwner(uid);
+        // customer may only flip the read flag
+        allow update: if isOwner(uid)
+                      && request.resource.data.diff(resource.data)
+                           .affectedKeys().hasOnly(['isRead']);
+        allow create, delete: if false;
+      }
+    }
+
+    // ---- Public catalogue (admin-managed) -----------------------------
+    match /categories/{doc}   { allow read: if true; allow write: if false; }
+    match /products/{doc}     { allow read: if true; allow write: if false; }
+    match /banners/{doc}      { allow read: if true; allow write: if false; }
+    match /offers/{doc}       { allow read: if true; allow write: if false; }
+    match /app_config/{doc}   { allow read: if true; allow write: if false; }
+
+    // ---- Orders --------------------------------------------------------
+    match /orders/{orderId} {
+      allow read: if isSignedIn()
+                  && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.orderStatus == 'received';
+
+      // The customer may only cancel (and only before it is prepared) or
+      // attach a manual-payment reference. Everything else is Admin-only.
+      allow update: if isSignedIn()
+                    && resource.data.userId == request.auth.uid
+                    && (
+                      (request.resource.data.diff(resource.data)
+                         .affectedKeys().hasOnly(['orderStatus', 'updatedAt'])
+                       && request.resource.data.orderStatus == 'cancelled'
+                       && resource.data.orderStatus in ['received', 'confirmed'])
+                      ||
+                      (request.resource.data.diff(resource.data)
+                         .affectedKeys()
+                         .hasOnly(['paymentReference', 'paymentStatus', 'updatedAt'])
+                       && request.resource.data.paymentStatus == 'submitted')
+                    );
+
+      allow delete: if false;
+    }
+
+    // ---- Ask THEEKKART item requests --------------------------------
+    match /item_requests/{requestId} {
+      allow read: if isSignedIn()
+                  && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.status == 'pending';
+      allow update, delete: if false;
+    }
+  }
+}

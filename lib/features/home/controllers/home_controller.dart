@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../../../core/controllers/session_controller.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/view_state.dart';
 import '../../../data/models/banner_model.dart';
 import '../../../data/models/category_model.dart';
 import '../../../data/models/product_model.dart';
@@ -9,7 +10,7 @@ import '../../../data/repositories/address_repository.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
 
-enum ViewState { loading, ready, error }
+export '../../../core/utils/view_state.dart';
 
 class HomeController extends GetxController {
   HomeController(

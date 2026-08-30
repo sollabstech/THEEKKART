@@ -8,10 +8,11 @@ import '../../core/constants/app_constants.dart';
 /// Firebase Storage. In mock mode it echoes a stable fake URL so the UI flow
 /// works end-to-end without a bucket.
 class StorageService {
-  StorageService({FirebaseStorage? storage})
-      : _storage = storage ?? FirebaseStorage.instance;
+  StorageService({FirebaseStorage? storage}) : _injected = storage;
 
-  final FirebaseStorage _storage;
+  // Lazy so `FirebaseStorage.instance` is never touched on the mock backend.
+  final FirebaseStorage? _injected;
+  FirebaseStorage get _storage => _injected ?? FirebaseStorage.instance;
 
   Future<String> uploadFile({
     required File file,
